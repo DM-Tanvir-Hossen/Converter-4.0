@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0a1218"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="ট্রান্সক্রাইবার"/>
+  <title>লেকচার ট্রান্সক্রাইবার</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icon-192.png"/>
+  <link rel="icon" type="image/png" href="icon-192.png"/>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --bg:#0a1218;--surface:#111c26;--surface2:#182534;
+      --border:#1e3448;--accent:#22d3ee;--accent2:#818cf8;
+      --text:#e2eaf4;--muted:#64748b;--success:#34d399;--error:#f87171;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{
+      background:var(--bg);color:var(--text);
+      font-family:'Hind Siliguri',sans-serif;
+      min-height:100vh;min-height:-webkit-fill-available;
+    }
+    body::before{
+      content:'';position:fixed;inset:0;
+      background-image:linear-gradient(rgba(34,211,238,.03) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(34,211,238,.03) 1px,transparent 1px);
+      background-size:40px 40px;pointer-events:none;z-index:0;
+    }
+    .app{position:relative;z-index:1;max-width:600px;margin:0 auto;padding-bottom:90px}
+
+    /* Header */
+    .hdr{
+      background:rgba(10,18,24,.97);backdrop-filter:blur(20px);
+      border-bottom:1px solid var(--border);
+      padding:14px 16px 11px;position:sticky;top:0;z-index:100;
+    }
+    .hdr-row{display:flex;align-items:center;gap:12px}
+    .logo{
+      width:40px;height:40px;
+      background:linear-gradient(135deg,#22d3ee,#818cf8);
+      border-radius:12px;display:flex;align-items:center;
+      justify-content:center;font-size:20px;flex-shrink:0;
+      box-shadow:0 0 18px rgba(34,211,238,.25);
+    }
+    .hdr-title{
+      font-size:1.1rem;font-weight:700;
+      background:linear-gradient(90deg,#22d3ee,#818cf8);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+    .hdr-sub{font-size:.7rem;color:var(--muted);margin-top:1px}
+    .tabs{display:flex;gap:4px;margin-top:10px}
+    .tab{
+      flex:1;padding:7px 4px;border-radius:8px;border:1px solid transparent;
+      background:transparent;color:var(--muted);
+      font-family:'Hind Siliguri',sans-serif;font-size:.75rem;font-weight:600;
+      cursor:pointer;transition:all .2s;text-align:center;
+    }
+    .tab.active{background:rgba(34,211,238,.1);border-color:rgba(34,211,238,.3);color:var(--accent)}
+
+    /* Content */
+    .content{padding:16px}
+    .hidden{display:none!important}
+
+    /* Install banner */
+    .inst-banner{
+      display:none;margin-bottom:14px;
+      background:linear-gradient(135deg,rgba(34,211,238,.08),rgba(129,140,248,.08));
+      border:1px solid rgba(34,211,238,.2);border-radius:12px;
+      padding:12px 14px;align-items:center;gap:10px;
+    }
+    .inst-txt{flex:1}
+    .inst-title{font-size:.85rem;font-weight:700;color:var(--accent)}
+    .inst-sub{font-size:.72rem;color:var(--muted);margin-top:1px}
+    .inst-btn{
+      padding:7px 12px;border-radius:8px;border:1px solid var(--accent);
+      background:rgba(34,211,238,.12);color:var(--accent);
+      font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap;
+      font-family:'Hind Siliguri',sans-serif;
+    }
+
+    /* Upload */
+    .upload{
+      border:2px dashed var(--border);border-radius:18px;
+      padding:32px 20px;text-align:center;cursor:pointer;
+      background:rgba(255,255,255,.02);transition:all .2s;
+    }
+    .upload:active{transform:scale(.98)}
+    .upload.dragover{border-color:var(--accent);background:rgba(34,211,238,.05)}
+    .upload.done{border-color:var(--success);border-style:solid;background:rgba(52,211,153,.04)}
+    .up-icon{font-size:2.8rem;margin-bottom:10px;display:block}
+    .up-title{font-size:1rem;font-weight:600;margin-bottom:5px}
+    .up-hint{font-size:.78rem;color:var(--muted);line-height:1.5}
+    .file-badge{
+      display:none;margin-top:10px;
+      background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.25);
+      border-radius:8px;padding:5px 10px;
+      font-size:.78rem;color:var(--success);font-weight:600;
+    }
+
+    /* Audio */
+    .audio-wrap{display:none;margin-top:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px}
+    .audio-lbl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px}
+    audio{width:100%;border-radius:6px;height:38px}
+
+    /* Buttons */
+    .btn{
+      width:100%;margin-top:14px;padding:15px;border-radius:12px;border:none;
+      background:linear-gradient(135deg,#22d3ee,#818cf8);
+      color:#fff;font-family:'Hind Siliguri',sans-serif;
+      font-size:1rem;font-weight:700;cursor:pointer;
+      transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;
+      box-shadow:0 4px 16px rgba(34,211,238,.2);
+    }
+    .btn:active{transform:scale(.97)}
+    .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+    /* Status */
+    .scard{
+      display:none;margin-top:14px;border-radius:12px;
+      padding:16px;flex-direction:column;align-items:center;gap:10px;text-align:center;
+    }
+    .scard.show{display:flex}
+    .scard.ld{background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.2)}
+    .scard.ok{background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.2)}
+    .scard.er{background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.2)}
+    .spinner{width:34px;height:34px;border:3px solid rgba(34,211,238,.15);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .prog-bar{width:100%;height:3px;background:rgba(34,211,238,.12);border-radius:4px;overflow:hidden}
+    .prog-fill{height:100%;background:linear-gradient(90deg,#22d3ee,#818cf8);animation:prog 2s ease-in-out infinite}
+    @keyframes prog{0%{width:5%}50%{width:80%}100%{width:96%}}
+    .st{font-size:.95rem;font-weight:700}
+    .st-sub{font-size:.78rem;color:var(--muted)}
+
+    /* Download grid */
+    .dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .btn-dl{
+      padding:14px 10px;border-radius:12px;border:1px solid var(--border);
+      background:var(--surface);color:var(--text);
+      font-family:'Hind Siliguri',sans-serif;font-size:.82rem;font-weight:600;
+      cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:4px;
+    }
+    .btn-dl:active{transform:scale(.96)}
+    .btn-dl.srt{border-color:rgba(129,140,248,.35);background:rgba(129,140,248,.07);color:#a5b4fc}
+    .btn-dl.txt{border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.07);color:var(--accent)}
+    .dl-icon{font-size:1.5rem}
+    .dl-hint{font-size:.68rem;color:var(--muted)}
+
+    /* Section label */
+    .slabel{
+      font-size:.7rem;color:var(--muted);text-transform:uppercase;
+      letter-spacing:.1em;font-weight:700;margin:16px 0 10px;
+      display:flex;align-items:center;gap:6px;
+    }
+    .slabel::after{content:'';flex:1;height:1px;background:var(--border)}
+
+    /* Transcript */
+    .tbox{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .thead{
+      padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .thead-title{font-size:.8rem;font-weight:700;color:var(--accent2)}
+    .copy-btn{
+      padding:4px 10px;border-radius:6px;border:1px solid var(--border);
+      background:transparent;color:var(--muted);font-size:.72rem;
+      cursor:pointer;font-family:'Hind Siliguri',sans-serif;transition:all .2s;
+    }
+    .copy-btn.copied{color:var(--success);border-color:var(--success)}
+    .tbody{
+      padding:14px;font-size:.88rem;line-height:1.9;color:#cbd5e1;
+      max-height:55vh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;
+    }
+
+    /* Segment cards */
+    .seg{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin-bottom:8px}
+    .seg-time{font-size:.68rem;color:var(--accent);font-family:'JetBrains Mono',monospace;font-weight:600;margin-bottom:4px}
+    .seg-text{font-size:.9rem;line-height:1.7}
+
+    /* Empty */
+    .empty{text-align:center;padding:48px 20px;color:var(--muted)}
+    .empty-icon{font-size:2.8rem;margin-bottom:10px}
+    .empty-text{font-size:.88rem;line-height:1.6}
+
+    /* Bottom bar */
+    .bbar{
+      display:none;position:fixed;bottom:0;left:0;right:0;
+      background:rgba(10,18,24,.97);backdrop-filter:blur(20px);
+      border-top:1px solid var(--border);
+      padding:10px 16px;padding-bottom:calc(10px + env(safe-area-inset-bottom));
+      gap:10px;z-index:100;
+    }
+    .bbar.show{display:flex}
+    .bbar-btn{
+      flex:1;padding:12px;border-radius:10px;border:1px solid var(--border);
+      background:var(--surface);color:var(--muted);
+      font-family:'Hind Siliguri',sans-serif;font-size:.8rem;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;gap:5px;
+    }
+    .bbar-btn.p{background:linear-gradient(135deg,#22d3ee,#818cf8);border-color:transparent;color:#fff;font-weight:700}
+    .bbar-btn:active{transform:scale(.96)}
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="hdr">
+    <div class="hdr-row">
+      <div class="logo">🎙️</div>
+      <div>
+        <div class="hdr-title">লেকচার ট্রান্সক্রাইবার</div>
+        <div class="hdr-sub">Bangla + English · Subtitle Generator</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="tab('home')">📤 ট্রান্সক্রাইব</button>
+      <button class="tab" onclick="tab('subs')">🎬 Subtitle</button>
+      <button class="tab" onclick="tab('text')">📄 Full Text</button>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div id="home" class="content">
+    <div class="inst-banner" id="instBanner">
+      <div class="inst-txt">
+        <div class="inst-title">📲 App হিসেবে Install করুন</div>
+        <div class="inst-sub">Home Screen এ রাখুন · Offline কাজ করবে</div>
+      </div>
+      <button class="inst-btn" onclick="installPWA()">Install</button>
+    </div>
+
+    <div class="upload" id="dropZone"
+      onclick="document.getElementById('fi').click()"
+      ondragover="ev(event,'dragover')" ondrop="ev(event,'drop')" ondragleave="ev(event,'leave')">
+      <span class="up-icon" id="upIcon">🎵</span>
+      <div class="up-title" id="upTitle">Audio ফাইল বেছে নিন</div>
+      <div class="up-hint" id="upHint">MP3, WAV, M4A, OGG · ক্লিক বা Drag করুন</div>
+      <div class="file-badge" id="badge"></div>
+    </div>
+    <input type="file" id="fi" accept="audio/*,video/*" style="display:none" onchange="loadFile(event)"/>
+
+    <div class="audio-wrap" id="aw">
+      <div class="audio-lbl">🎧 Preview</div>
+      <audio id="ap" controls></audio>
+    </div>
+
+    <button class="btn" id="trBtn" onclick="transcribe()" disabled>🚀 ট্রান্সক্রাইব শুরু করুন</button>
+
+    <div class="scard ld" id="ldCard">
+      <div class="spinner"></div>
+      <div>
+        <div class="st" style="color:#22d3ee">Transcribing...</div>
+        <div class="st-sub">Claude AI বাংলা + English চিনছে</div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill"></div></div>
+    </div>
+
+    <div class="scard ok" id="okCard">
+      <div style="font-size:2rem">✅</div>
+      <div class="st" style="color:#34d399">সম্পন্ন! Subtitle তৈরি হয়েছে</div>
+    </div>
+
+    <div class="scard er" id="erCard">
+      <div style="font-size:2rem">❌</div>
+      <div class="st" style="color:#f87171" id="erMsg">সমস্যা হয়েছে</div>
+    </div>
+
+    <div id="dlSec" class="hidden">
+      <div class="slabel">⬇️ ডাউনলোড করুন</div>
+      <div class="dl-grid">
+        <button class="btn-dl srt" onclick="dlSRT()">
+          <span class="dl-icon">🎬</span>SRT Subtitle
+          <span class="dl-hint">Video player এ লাগান</span>
+        </button>
+        <button class="btn-dl txt" onclick="dlTXT()">
+          <span class="dl-icon">📄</span>Full Transcript
+          <span class="dl-hint">সম্পূর্ণ লেখা</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBTITLES -->
+  <div id="subs" class="content hidden">
+    <div class="empty" id="subEmpty"><div class="empty-icon">🎬</div><div class="empty-text">প্রথমে audio ট্রান্সক্রাইব করুন<br>তারপর এখানে subtitle দেখবেন</div></div>
+    <div id="subData" class="hidden">
+      <div class="slabel">🎬 Subtitle Segments</div>
+      <div id="segList"></div>
+      <button class="btn" style="margin-top:8px" onclick="dlSRT()">⬇️ SRT ডাউনলোড</button>
+    </div>
+  </div>
+
+  <!-- FULL TEXT -->
+  <div id="text" class="content hidden">
+    <div class="empty" id="txtEmpty"><div class="empty-icon">📄</div><div class="empty-text">ট্রান্সক্রিপশন শেষ হলে<br>এখানে পুরো লেখা দেখবেন</div></div>
+    <div id="txtData" class="hidden">
+      <div class="tbox">
+        <div class="thead">
+          <div class="thead-title">📝 Banglish Transcript</div>
+          <button class="copy-btn" id="cpBtn" onclick="copyTxt()">কপি</button>
+        </div>
+        <div class="tbody" id="tBody"></div>
+      </div>
+      <button class="btn" style="margin-top:10px" onclick="dlTXT()">⬇️ TXT ডাউনলোড</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom bar -->
+<div class="bbar" id="bbar">
+  <button class="bbar-btn" onclick="dlSRT()">🎬 SRT</button>
+  <button class="bbar-btn p" onclick="dlTXT()">📄 TXT ডাউনলোড</button>
+</div>
+
+<script>
+  let file=null, b64=null, raw='', srt='', full='', segs=[], prompt=null;
+
+  // PWA
+  window.addEventListener('beforeinstallprompt', e=>{
+    e.preventDefault(); prompt=e;
+    document.getElementById('instBanner').style.display='flex';
+  });
+  window.addEventListener('appinstalled',()=>{ document.getElementById('instBanner').style.display='none'; });
+  function installPWA(){ if(!prompt)return; prompt.prompt(); prompt.userChoice.then(()=>{prompt=null; document.getElementById('instBanner').style.display='none';}); }
+
+  // Tabs
+  function tab(id){
+    ['home','subs','text'].forEach((t,i)=>{
+      document.getElementById(t).classList.toggle('hidden',t!==id);
+      document.querySelectorAll('.tab')[i].classList.toggle('active',t===id);
+    });
+  }
+
+  // Drag
+  function ev(e,type){
+    e.preventDefault();
+    const z=document.getElementById('dropZone');
+    if(type==='dragover') z.classList.add('dragover');
+    else if(type==='leave') z.classList.remove('dragover');
+    else if(type==='drop'){ z.classList.remove('dragover'); const f=e.dataTransfer.files[0]; if(f) setFile(f); }
+  }
+
+  function loadFile(e){ const f=e.target.files[0]; if(f) setFile(f); }
+
+  function setFile(f){
+    file=f;
+    document.getElementById('dropZone').className='upload done';
+    document.getElementById('upIcon').textContent='✅';
+    document.getElementById('upTitle').textContent='ফাইল লোড হয়েছে';
+    document.getElementById('upHint').textContent='';
+    const b=document.getElementById('badge');
+    b.style.display='inline-block';
+    b.textContent=`📁 ${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`;
+    document.getElementById('ap').src=URL.createObjectURL(f);
+    document.getElementById('aw').style.display='block';
+    const r=new FileReader();
+    r.onload=()=>{ b64=r.result.split(',')[1]; document.getElementById('trBtn').disabled=false; };
+    r.readAsDataURL(f);
+  }
+
+  function sc(id,show){ document.getElementById(id).classList.toggle('show',show); }
+
+  async function transcribe(){
+    if(!b64) return;
+    document.getElementById('trBtn').disabled=true;
+    sc('ldCard',true); sc('okCard',false); sc('erCard',false);
+    document.getElementById('dlSec').classList.add('hidden');
+    document.getElementById('bbar').classList.remove('show');
+
+    try{
+      const res=await fetch('/api/transcribe',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({audioB64:b64, mimeType:file.type||'audio/mpeg'})
+      });
+      const data=await res.json();
+      if(data.error) throw new Error(typeof data.error==='string'?data.error:data.error.message||JSON.stringify(data.error));
+      raw=data.content.map(c=>c.type==='text'?c.text:'').join('\n');
+      process(raw);
+      sc('ldCard',false); sc('okCard',true);
+      document.getElementById('dlSec').classList.remove('hidden');
+      document.getElementById('bbar').classList.add('show');
+    }catch(err){
+      sc('ldCard',false); sc('erCard',true);
+      document.getElementById('erMsg').textContent='সমস্যা: '+err.message;
+    }
+    document.getElementById('trBtn').disabled=false;
+  }
+
+  function process(text){
+    segs=[];
+    const lines=text.split('\n');
+    let fl=[],inFull=false;
+    for(const l of lines){
+      if(l.includes('=== FULL TRANSCRIPT ===')){inFull=true;continue;}
+      if(inFull){fl.push(l);continue;}
+      const m=l.match(/\[(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})\]\s*(.*)/);
+      if(m&&m[3].trim()) segs.push({s:m[1].trim(),e:m[2].trim(),t:m[3].trim()});
+    }
+    full=inFull?fl.join('\n').trim():text;
+
+    const toT=t=>{const[mm,ss]=t.split(':').map(Number);return`00:0${mm}:${String(ss).padStart(2,'0')},000`;};
+    srt=segs.map((s,i)=>`${i+1}\n${toT(s.s)} --> ${toT(s.e)}\n${s.t}\n`).join('\n');
+
+    document.getElementById('segList').innerHTML=segs.map((s,i)=>
+      `<div class="seg"><div class="seg-time">${String(i+1).padStart(2,'0')} · [${s.s} → ${s.e}]</div><div class="seg-text">${s.t}</div></div>`
+    ).join('');
+    document.getElementById('subEmpty').classList.add('hidden');
+    document.getElementById('subData').classList.remove('hidden');
+    document.getElementById('tBody').textContent=full||raw;
+    document.getElementById('txtEmpty').classList.add('hidden');
+    document.getElementById('txtData').classList.remove('hidden');
+  }
+
+  function dl(c,n,t){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([c],{type:t})); a.download=n; a.click(); }
+  function dlSRT(){ if(!srt){alert('আগে ট্রান্সক্রাইব করুন');return;} dl(srt,'subtitles.srt','text/plain'); }
+  function dlTXT(){ const t=full||raw; if(!t){alert('আগে ট্রান্সক্রাইব করুন');return;} dl(t,'transcript.txt','text/plain;charset=utf-8'); }
+  async function copyTxt(){
+    const t=full||raw; if(!t)return;
+    await navigator.clipboard.writeText(t);
+    const b=document.getElementById('cpBtn'); b.textContent='✅'; b.classList.add('copied');
+    setTimeout(()=>{b.textContent='কপি';b.classList.remove('copied');},2000);
+  }
+
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
